@@ -1,0 +1,1512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InkWell Pro — Email Copywriter & Generator</title>
+<style>
+:root {
+  --bg: #f8f9fb; --surface: #ffffff; --surface-2: #f1f3f5;
+  --text: #1a1d23; --text-2: #5a6270; --text-3: #8a94a6;
+  --accent: #4f6ef7; --accent-2: #7b8ffc; --accent-glow: rgba(79,110,247,0.15);
+  --success: #2dd4a0; --warning: #f5b800; --danger: #ff5a5a;
+  --border: #e2e6ec; --shadow: 0 4px 24px rgba(0,0,0,0.06);
+  --radius: 14px; --radius-sm: 10px; --transition: 0.22s ease;
+  --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --mono: 'SF Mono', Menlo, Monaco, monospace;
+}
+[data-theme="dark"] {
+  --bg: #0d0f14; --surface: #161a22; --surface-2: #1e232d;
+  --text: #e8ecf2; --text-2: #9aa3b2; --text-3: #5e6777;
+  --accent: #6b8cff; --accent-2: #94adff; --accent-glow: rgba(107,140,255,0.18);
+  --border: #2a303c; --shadow: 0 4px 24px rgba(0,0,0,0.25);
+}
+* { box-sizing: border-box; margin:0; padding:0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font); background: var(--bg); color: var(--text);
+  min-height: 100vh; overflow-x: hidden; transition: background var(--transition), color var(--transition);
+}
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+/* Splash */
+#splash {
+  position: fixed; inset:0; z-index: 9999;
+  background: var(--bg); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; transition: opacity 0.6s ease;
+}
+#splash.done { opacity:0; pointer-events:none; }
+.splash-icon {
+  width: 80px; height: 80px; background: var(--accent);
+  border-radius: 22px; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 12px 40px var(--accent-glow);
+  animation: splashPop 0.6s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes splashPop { from { transform: scale(0.5); opacity:0; } to { transform: scale(1); opacity:1; } }
+.splash-icon svg { width: 40px; height: 40px; stroke: #fff; stroke-width: 2.2; fill: none; }
+.splash-title { margin-top: 20px; font-size: 1.6rem; font-weight: 700; letter-spacing: -0.5px; }
+.splash-sub { margin-top: 6px; font-size: 0.9rem; color: var(--text-2); }
+.splash-bar { width: 180px; height: 3px; background: var(--surface-2); border-radius: 2px; margin-top: 24px; overflow: hidden; }
+.splash-bar i { display: block; height: 100%; width: 0%; background: var(--accent); border-radius: 2px; animation: splashLoad 1.2s ease forwards; }
+@keyframes splashLoad { to { width: 100%; } }
+
+/* Toast */
+#toast-container { position: fixed; top: 20px; right: 20px; z-index: 9000; display: flex; flex-direction: column; gap: 10px; }
+.toast {
+  background: var(--surface); color: var(--text); padding: 14px 20px;
+  border-radius: var(--radius-sm); box-shadow: var(--shadow), 0 0 0 1px var(--border);
+  font-size: 0.9rem; min-width: 260px; max-width: 360px; transform: translateX(120%);
+  animation: toastIn 0.35s cubic-bezier(0.22,1,0.36,1) forwards; display: flex; align-items: center; gap: 10px;
+}
+.toast.out { animation: toastOut 0.3s ease forwards; }
+@keyframes toastIn { to { transform: translateX(0); } }
+@keyframes toastOut { to { transform: translateX(120%); opacity:0; } }
+.toast-icon { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.toast-success .toast-icon { background: rgba(45,212,160,0.15); color: var(--success); }
+.toast-error .toast-icon { background: rgba(255,90,90,0.15); color: var(--danger); }
+
+/* Modal */
+#modal-overlay { position: fixed; inset:0; z-index: 8000; background: rgba(0,0,0,0.35);
+  display: flex; align-items: center; justify-content: center; opacity:0; pointer-events:none; transition: opacity 0.2s; }
+#modal-overlay.active { opacity:1; pointer-events: all; }
+#modal-box { background: var(--surface); border-radius: var(--radius); width: 90%; max-width: 520px;
+  max-height: 80vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.2); transform: scale(0.95); transition: transform 0.25s cubic-bezier(0.22,1,0.36,1); }
+#modal-overlay.active #modal-box { transform: scale(1); }
+#modal-head { padding: 20px 24px 0; display: flex; justify-content: space-between; align-items: center; }
+#modal-title { font-size: 1.15rem; font-weight: 700; }
+#modal-close { width: 32px; height: 32px; border-radius: 8px; border: none; background: var(--surface-2);
+  color: var(--text-2); cursor: pointer; font-size: 1.2rem; line-height: 1; transition: all 0.15s; }
+#modal-close:hover { background: var(--border); color: var(--text); }
+#modal-body { padding: 16px 24px 24px; }
+
+/* Layout */
+.app { display: flex; min-height: 100vh; }
+.sidebar {
+  width: 64px; background: var(--surface); border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; align-items: center; padding: 16px 0; gap: 6px;
+  position: fixed; left:0; top:0; bottom:0; z-index: 100; transition: background var(--transition);
+}
+.sidebar-logo { width: 36px; height: 36px; background: var(--accent); border-radius: 10px;
+  display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
+.sidebar-logo svg { width: 20px; height: 20px; stroke: #fff; stroke-width: 2; fill: none; }
+.sidebar-btn {
+  width: 44px; height: 44px; border-radius: 12px; border: none; background: transparent;
+  color: var(--text-3); cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s; position: relative;
+}
+.sidebar-btn:hover, .sidebar-btn.active { background: var(--accent-glow); color: var(--accent); }
+.sidebar-btn svg { width: 20px; height: 20px; stroke-width: 1.8; fill: none; stroke: currentColor; }
+.sidebar-tip { position: absolute; left: 52px; background: var(--text); color: #fff; font-size: 0.72rem;
+  padding: 4px 10px; border-radius: 6px; white-space: nowrap; opacity:0; pointer-events:none;
+  transform: translateX(-6px); transition: all 0.2s; }
+.sidebar-btn:hover .sidebar-tip { opacity:1; transform: translateX(0); }
+.sidebar-bot { margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
+
+.main { margin-left: 64px; flex: 1; min-height: 100vh; }
+
+/* Header */
+.header {
+  height: 64px; background: var(--surface); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; padding: 0 28px;
+  position: sticky; top:0; z-index: 50;
+}
+.header-title { font-size: 1.1rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+.header-badge { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+  padding: 3px 8px; border-radius: 6px; background: var(--accent-glow); color: var(--accent); }
+.header-actions { display: flex; gap: 10px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: all 0.15s; font-family: inherit;
+}
+.btn:hover { background: var(--border); transform: translateY(-1px); }
+.btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); box-shadow: 0 4px 14px var(--accent-glow); }
+.btn-primary:hover { background: var(--accent-2); border-color: var(--accent-2); }
+.btn-sm { padding: 6px 12px; font-size: 0.8rem; }
+.btn-ghost { background: transparent; border-color: transparent; }
+.btn-ghost:hover { background: var(--surface-2); }
+
+/* Tabs */
+.tab-bar { display: flex; gap: 4px; padding: 0 28px; border-bottom: 1px solid var(--border); background: var(--surface); }
+.tab-btn {
+  padding: 14px 18px; border: none; background: transparent; color: var(--text-3);
+  font-size: 0.85rem; font-weight: 600; cursor: pointer; position: relative; transition: color 0.15s;
+  font-family: inherit;
+}
+.tab-btn:hover { color: var(--text-2); }
+.tab-btn.active { color: var(--accent); }
+.tab-btn.active::after { content:''; position: absolute; bottom:0; left: 10px; right: 10px; height: 2.5px;
+  background: var(--accent); border-radius: 2px 2px 0 0; }
+
+.tab-pane { display: none; padding: 24px 28px 40px; max-width: 1400px; }
+.tab-pane.active { display: block; animation: fadeIn 0.3s ease; }
+@keyframes fadeIn { from { opacity:0; transform: translateY(6px); } to { opacity:1; transform: translateY(0); } }
+
+/* Cards & Forms */
+.card { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow); overflow: hidden; }
+.card-head { padding: 18px 22px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+.card-title { font-size: 0.95rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.card-title svg { width: 18px; height: 18px; stroke: var(--accent); stroke-width: 2; fill: none; }
+.card-body { padding: 22px; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-label { font-size: 0.78rem; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.4px; }
+input, select, textarea {
+  padding: 11px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--text); font-size: 0.9rem; font-family: inherit;
+  transition: all 0.15s; outline: none;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+textarea { resize: vertical; min-height: 100px; line-height: 1.5; }
+
+/* Template mini cards in compose */
+.template-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 10px; }
+.template-mini {
+  padding: 14px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+  background: var(--surface-2); cursor: pointer; text-align: center; transition: all 0.15s;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+}
+.template-mini:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 4px 12px var(--accent-glow); }
+.template-mini.active { border-color: var(--accent); background: var(--accent-glow); }
+.template-mini .tm-icon { width: 32px; height: 32px; border-radius: 8px; background: var(--surface); display: flex; align-items: center; justify-content: center; font-size: 1.1rem; }
+.template-mini .tm-name { font-size: 0.78rem; font-weight: 600; }
+.template-mini .tm-count { font-size: 0.68rem; color: var(--text-3); }
+
+/* Output area */
+.output-box {
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  padding: 20px; min-height: 320px; font-size: 0.92rem; line-height: 1.7; white-space: pre-wrap;
+  position: relative; overflow-y: auto; max-height: 600px;
+}
+.output-box:empty::before { content: 'Your generated email will appear here...'; color: var(--text-3); font-style: italic; }
+.output-actions { display: flex; gap: 8px; margin-top: 12px; justify-content: flex-end; }
+
+/* Score ring */
+.score-ring { position: relative; width: 90px; height: 90px; }
+.score-ring svg { transform: rotate(-90deg); }
+.score-ring .track { fill: none; stroke: var(--surface-2); stroke-width: 7; }
+.score-ring .fill { fill: none; stroke: var(--accent); stroke-width: 7; stroke-linecap: round;
+  stroke-dasharray: 251; stroke-dashoffset: 251; transition: stroke-dashoffset 0.8s cubic-bezier(0.22,1,0.36,1);
+}
+.score-val { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 1.4rem; font-weight: 800; }
+.score-label { text-align: center; font-size: 0.75rem; color: var(--text-2); margin-top: 6px; font-weight: 600; }
+
+/* Metric bars */
+.metric { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.metric-name { width: 90px; font-size: 0.8rem; font-weight: 600; color: var(--text-2); flex-shrink: 0; }
+.metric-bar { flex: 1; height: 6px; background: var(--surface-2); border-radius: 3px; overflow: hidden; }
+.metric-fill { height: 100%; border-radius: 3px; transition: width 0.6s ease; }
+.metric-val { width: 36px; text-align: right; font-size: 0.8rem; font-weight: 700; flex-shrink: 0; }
+
+/* Spam highlights */
+.spam-word { background: rgba(255,90,90,0.18); color: var(--danger); padding: 1px 4px; border-radius: 4px; font-weight: 600; }
+
+/* Radar chart */
+.radar-wrap { display: flex; justify-content: center; padding: 10px; }
+.radar-svg { overflow: visible; }
+
+/* Template gallery */
+.gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.gallery-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 18px; cursor: pointer; transition: all 0.2s; position: relative; overflow: hidden;
+}
+.gallery-card:hover { transform: translateY(-3px); box-shadow: 0 8px 30px rgba(0,0,0,0.08); border-color: var(--accent); }
+.gallery-card .g-icon { width: 40px; height: 40px; border-radius: 10px; background: var(--accent-glow);
+  display: flex; align-items: center; justify-content: center; font-size: 1.3rem; margin-bottom: 10px; }
+.gallery-card .g-title { font-weight: 700; font-size: 0.95rem; margin-bottom: 4px; }
+.gallery-card .g-desc { font-size: 0.82rem; color: var(--text-2); line-height: 1.4; margin-bottom: 10px; }
+.gallery-card .g-snippet { font-size: 0.78rem; color: var(--text-3); background: var(--surface-2); padding: 10px 12px;
+  border-radius: 8px; border-left: 3px solid var(--accent); line-height: 1.5; font-style: italic; opacity: 0.85; transition: opacity 0.2s; }
+.gallery-card:hover .g-snippet { opacity: 1; }
+
+/* Design controls */
+.design-row { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.design-row .form-label { width: 110px; flex-shrink: 0; margin:0; }
+.design-row input[type="color"] { width: 44px; height: 32px; border: none; padding: 0; background: none; cursor: pointer; }
+.design-row input[type="range"] { flex: 1; }
+
+/* Preview devices */
+.preview-devices { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
+.device-frame { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
+  background: var(--surface); box-shadow: var(--shadow); transition: all 0.3s;
+}
+.device-desktop { width: 100%; max-width: 640px; }
+.device-tablet { width: 100%; max-width: 480px; }
+.device-mobile { width: 100%; max-width: 320px; }
+.device-header { background: var(--surface-2); padding: 10px 14px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 8px; font-size: 0.75rem; color: var(--text-3); font-weight: 600;
+}
+.device-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); }
+.device-body { padding: 20px; min-height: 200px; }
+
+/* Export */
+.export-tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+.export-tab { padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2);
+  color: var(--text-2); font-size: 0.82rem; font-weight: 600; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+.export-tab:hover { border-color: var(--accent); color: var(--accent); }
+.export-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.code-block { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  padding: 16px; font-family: var(--mono); font-size: 0.82rem; line-height: 1.6; white-space: pre-wrap;
+  max-height: 500px; overflow-y: auto; color: var(--text-2);
+}
+
+/* Projects list */
+.project-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px;
+  border-radius: 10px; background: var(--surface-2); margin-bottom: 8px; border: 1px solid var(--border); transition: all 0.15s; }
+.project-item:hover { border-color: var(--accent); }
+.project-info { display: flex; flex-direction: column; gap: 2px; }
+.project-name { font-weight: 700; font-size: 0.9rem; }
+.project-meta { font-size: 0.75rem; color: var(--text-3); }
+.project-actions { display: flex; gap: 6px; }
+
+/* Confetti canvas */
+#confetti { position: fixed; inset:0; pointer-events: none; z-index: 9500; }
+
+/* Responsive */
+@media (max-width: 860px) {
+  .sidebar { width: 52px; }
+  .main { margin-left: 52px; }
+  .form-grid { grid-template-columns: 1fr; }
+  .header { padding: 0 16px; }
+  .tab-pane { padding: 16px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Splash -->
+<div id="splash">
+  <div class="splash-icon">
+    <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+  </div>
+  <div class="splash-title">InkWell Pro</div>
+  <div class="splash-sub">Email Copywriter & Generator</div>
+  <div class="splash-bar"><i></i></div>
+</div>
+
+<!-- Toast Container -->
+<div id="toast-container"></div>
+
+<!-- Modal -->
+<div id="modal-overlay" onclick="hideModal(event)">
+  <div id="modal-box" onclick="event.stopPropagation()">
+    <div id="modal-head"><div id="modal-title">Title</div><button id="modal-close" onclick="hideModal()">&times;</button></div>
+    <div id="modal-body">Content</div>
+  </div>
+</div>
+
+<!-- Confetti -->
+<canvas id="confetti"></canvas>
+
+<!-- App -->
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+    </div>
+    <button class="sidebar-btn active" onclick="switchTab('compose')" title="Compose">
+      <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+      <span class="sidebar-tip">Compose</span>
+    </button>
+    <button class="sidebar-btn" onclick="switchTab('templates')" title="Templates">
+      <svg viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9h-4v4h-2v-4H9V9h4V5h2v4h4v2z"/></svg>
+      <span class="sidebar-tip">Templates</span>
+    </button>
+    <button class="sidebar-btn" onclick="switchTab('design')" title="Design">
+      <svg viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
+      <span class="sidebar-tip">Design</span>
+    </button>
+    <button class="sidebar-btn" onclick="switchTab('preview')" title="Preview">
+      <svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+      <span class="sidebar-tip">Preview</span>
+    </button>
+    <button class="sidebar-btn" onclick="switchTab('analytics')" title="Analytics">
+      <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>
+      <span class="sidebar-tip">Analytics</span>
+    </button>
+    <button class="sidebar-btn" onclick="switchTab('export')" title="Export">
+      <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+      <span class="sidebar-tip">Export</span>
+    </button>
+    <div class="sidebar-bot">
+      <button class="sidebar-btn" onclick="toggleTheme()" title="Theme">
+        <svg viewBox="0 0 24 24"><path d="M20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69zM12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6 6 2.69 6 6-2.69 6-6 6zm0-10c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4z"/></svg>
+        <span class="sidebar-tip">Theme</span>
+      </button>
+      <button class="sidebar-btn" onclick="showProjectsModal()" title="Projects">
+        <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+        <span class="sidebar-tip">Projects</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-title">
+        <span>InkWell Pro</span>
+        <span class="header-badge">v2.0</span>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-sm btn-ghost" onclick="showProjectsModal()">Projects</button>
+        <button class="btn btn-sm btn-primary" onclick="generateEmail()">
+          <svg width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" fill="none" style="vertical-align:-2px"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          Generate
+        </button>
+      </div>
+    </header>
+
+    <!-- Tab Bar -->
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="compose" onclick="switchTab('compose')">Compose</button>
+      <button class="tab-btn" data-tab="templates" onclick="switchTab('templates')">Templates</button>
+      <button class="tab-btn" data-tab="design" onclick="switchTab('design')">Design</button>
+      <button class="tab-btn" data-tab="preview" onclick="switchTab('preview')">Preview</button>
+      <button class="tab-btn" data-tab="analytics" onclick="switchTab('analytics')">Analytics</button>
+      <button class="tab-btn" data-tab="export" onclick="switchTab('export')">Export</button>
+    </div>
+
+    <!-- ========== COMPOSE TAB ========== -->
+    <div id="tab-compose" class="tab-pane active">
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 22px;">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">
+              <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25z"/></svg>
+              Compose
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Subject Line</label>
+                <input type="text" id="inp-subject" placeholder="Enter subject or leave blank to generate">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Recipient Name</label>
+                <input type="text" id="inp-recipient" placeholder="e.g. Sarah">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Sender Name</label>
+                <input type="text" id="inp-sender" placeholder="e.g. Alex from Team">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Product / Topic</label>
+                <input type="text" id="inp-product" placeholder="e.g. Summer Collection">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Call to Action</label>
+                <input type="text" id="inp-cta" placeholder="e.g. Shop Now, Learn More">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Tone</label>
+                <select id="inp-tone">
+                  <option value="professional">Professional</option>
+                  <option value="friendly">Friendly</option>
+                  <option value="urgent">Urgent</option>
+                  <option value="empathetic">Empathetic</option>
+                  <option value="enthusiastic">Enthusiastic</option>
+                  <option value="casual">Casual</option>
+                  <option value="formal">Formal</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Length</label>
+                <select id="inp-length">
+                  <option value="short">Short (~100 words)</option>
+                  <option value="medium" selected>Medium (~200 words)</option>
+                  <option value="long">Long (~350 words)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Framework</label>
+                <select id="inp-framework">
+                  <option value="auto">Auto (Smart Pick)</option>
+                  <option value="aida">AIDA</option>
+                  <option value="pas">PAS — Problem Agitate Solve</option>
+                  <option value="bab">BAB — Before After Bridge</option>
+                  <option value="pppp">PPPP — Picture Promise Prove Push</option>
+                  <option value="fab">FAB — Features Advantages Benefits</option>
+                  <option value="quest">QUEST — Qualify Understand Educate Stimulate Transition</option>
+                  <option value="acca">ACCA — Awareness Comprehension Conviction Action</option>
+                  <option value="4ps">4 Ps — Picture Promise Prove Push</option>
+                  <option value="sss">Star-Story-Solution</option>
+                  <option value="star-story">Star-Story-Solution (Alt)</option>
+                  <option value="before-after-bridge">Before-After-Bridge (Alt)</option>
+                </select>
+              </div>
+            </div>
+            <div style="margin-top: 18px;">
+              <label class="form-label">Quick Pick Template</label>
+              <div class="template-grid" id="compose-templates"></div>
+            </div>
+            <div style="margin-top: 18px;">
+              <label class="form-label">Extra Context / Notes</label>
+              <textarea id="inp-notes" rows="3" placeholder="Any specific details to include..."></textarea>
+            </div>
+            <div style="margin-top: 16px; display: flex; gap: 10px;">
+              <button class="btn btn-primary" onclick="generateEmail()" style="flex:1; justify-content:center;">
+                <svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" fill="none"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                Generate Email
+              </button>
+              <button class="btn" onclick="saveCurrentProject()">Save Project</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">
+              <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
+              Output
+            </div>
+            <div style="display:flex; gap:6px;">
+              <span id="word-count" style="font-size:0.78rem; color:var(--text-3); padding:4px 10px; background:var(--surface-2); border-radius:6px; font-weight:600;">0 words</span>
+              <span id="read-time" style="font-size:0.78rem; color:var(--text-3); padding:4px 10px; background:var(--surface-2); border-radius:6px; font-weight:600;">0 sec read</span>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="output-box" id="output-text"></div>
+            <div class="output-actions">
+              <button class="btn btn-sm btn-ghost" onclick="copyOutput()">Copy</button>
+              <button class="btn btn-sm btn-ghost" onclick="regenerateEmail()">Regenerate</button>
+              <button class="btn btn-sm" onclick="switchTab('analytics')">Analyze</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== TEMPLATES TAB ========== -->
+    <div id="tab-templates" class="tab-pane">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
+            Template Gallery
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="gallery-grid" id="gallery-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== DESIGN TAB ========== -->
+    <div id="tab-design" class="tab-pane">
+      <div style="display:grid; grid-template-columns: 320px 1fr; gap: 22px;">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">
+              <svg viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8z"/></svg>
+              Design Controls
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="design-row">
+              <span class="form-label">Font</span>
+              <select id="des-font" onchange="applyDesign()">
+                <option value="Arial, sans-serif">Arial</option>
+                <option value="Georgia, serif">Georgia</option>
+                <option value="'Segoe UI', sans-serif" selected>Segoe UI</option>
+                <option value="'Helvetica Neue', sans-serif">Helvetica</option>
+                <option value="'Times New Roman', serif">Times</option>
+                <option value="'Courier New', monospace">Courier</option>
+              </select>
+            </div>
+            <div class="design-row">
+              <span class="form-label">Font Size</span>
+              <input type="range" id="des-size" min="12" max="20" value="15" oninput="applyDesign()">
+              <span id="des-size-val" style="width:30px; text-align:right; font-size:0.8rem; font-weight:700;">15</span>
+            </div>
+            <div class="design-row">
+              <span class="form-label">Text Color</span>
+              <input type="color" id="des-color" value="#1a1d23" onchange="applyDesign()">
+            </div>
+            <div class="design-row">
+              <span class="form-label">Accent Color</span>
+              <input type="color" id="des-accent" value="#4f6ef7" onchange="applyDesign()">
+            </div>
+            <div class="design-row">
+              <span class="form-label">Bg Color</span>
+              <input type="color" id="des-bg" value="#ffffff" onchange="applyDesign()">
+            </div>
+            <div class="design-row">
+              <span class="form-label">Button Style</span>
+              <select id="des-btn" onchange="applyDesign()">
+                <option value="rounded">Rounded</option>
+                <option value="pill">Pill</option>
+                <option value="square">Square</option>
+                <option value="outline">Outline</option>
+              </select>
+            </div>
+            <div class="design-row">
+              <span class="form-label">Width</span>
+              <select id="des-width" onchange="applyDesign()">
+                <option value="600">600px (Standard)</option>
+                <option value="680">680px (Wide)</option>
+                <option value="480">480px (Narrow)</option>
+              </select>
+            </div>
+            <div class="design-row">
+              <span class="form-label">Border Radius</span>
+              <input type="range" id="des-radius" min="0" max="24" value="14" oninput="applyDesign()">
+              <span id="des-radius-val" style="width:30px; text-align:right; font-size:0.8rem; font-weight:700;">14</span>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Live Preview</div>
+          </div>
+          <div class="card-body">
+            <div id="design-preview" style="border:1px solid var(--border); border-radius:var(--radius-sm); overflow:hidden;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== PREVIEW TAB ========== -->
+    <div id="tab-preview" class="tab-pane">
+      <div class="preview-devices">
+        <div class="device-frame device-desktop">
+          <div class="device-header"><span class="device-dot" style="background:#ff5f57;"></span><span class="device-dot" style="background:#febc2e;"></span><span class="device-dot" style="background:#28c840;"></span> Desktop — Gmail</div>
+          <div class="device-body" id="preview-desktop"></div>
+        </div>
+        <div class="device-frame device-tablet">
+          <div class="device-header"><span class="device-dot" style="background:#ff5f57;"></span><span class="device-dot" style="background:#febc2e;"></span><span class="device-dot" style="background:#28c840;"></span> Tablet — Outlook</div>
+          <div class="device-body" id="preview-tablet"></div>
+        </div>
+        <div class="device-frame device-mobile">
+          <div class="device-header"><span class="device-dot" style="background:#ff5f57;"></span><span class="device-dot" style="background:#febc2e;"></span><span class="device-dot" style="background:#28c840;"></span> Mobile — iOS Mail</div>
+          <div class="device-body" id="preview-mobile"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== ANALYTICS TAB ========== -->
+    <div id="tab-analytics" class="tab-pane">
+      <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-bottom: 22px;">
+        <div class="card" style="text-align:center; padding: 24px;">
+          <div class="score-ring" style="margin: 0 auto;">
+            <svg viewBox="0 0 90 90"><circle class="track" cx="45" cy="45" r="40"/><circle class="fill" id="score-subject-ring" cx="45" cy="45" r="40"/></svg>
+            <div class="score-val" id="score-subject-val">0</div>
+          </div>
+          <div class="score-label">Subject Score</div>
+        </div>
+        <div class="card" style="text-align:center; padding: 24px;">
+          <div class="score-ring" style="margin: 0 auto;">
+            <svg viewBox="0 0 90 90"><circle class="track" cx="45" cy="45" r="40"/><circle class="fill" id="score-spam-ring" cx="45" cy="45" r="40" style="stroke:var(--success)"/></svg>
+            <div class="score-val" id="score-spam-val">0</div>
+          </div>
+          <div class="score-label">Spam Risk</div>
+        </div>
+        <div class="card" style="text-align:center; padding: 24px;">
+          <div class="score-ring" style="margin: 0 auto;">
+            <svg viewBox="0 0 90 90"><circle class="track" cx="45" cy="45" r="40"/><circle class="fill" id="score-read-ring" cx="45" cy="45" r="40" style="stroke:var(--warning)"/></svg>
+            <div class="score-val" id="score-read-val">0</div>
+          </div>
+          <div class="score-label">Readability</div>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 22px;">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">
+              <svg viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
+              Spam Checker
+            </div>
+          </div>
+          <div class="card-body">
+            <div id="spam-result" style="font-size:0.9rem; line-height:1.6;">
+              <p style="color:var(--text-3)">Generate an email to see spam analysis.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">
+              <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+              Readability Metrics
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="metric">
+              <span class="metric-name">Grade Level</span>
+              <div class="metric-bar"><div class="metric-fill" id="metric-grade" style="width:0%; background:var(--accent)"></div></div>
+              <span class="metric-val" id="metric-grade-val">—</span>
+            </div>
+            <div class="metric">
+              <span class="metric-name">Sentences</span>
+              <div class="metric-bar"><div class="metric-fill" id="metric-sent" style="width:0%; background:var(--accent-2)"></div></div>
+              <span class="metric-val" id="metric-sent-val">0</span>
+            </div>
+            <div class="metric">
+              <span class="metric-name">Avg Words/Sent</span>
+              <div class="metric-bar"><div class="metric-fill" id="metric-wps" style="width:0%; background:var(--success)"></div></div>
+              <span class="metric-val" id="metric-wps-val">0</span>
+            </div>
+            <div class="metric">
+              <span class="metric-name">Complex Words</span>
+              <div class="metric-bar"><div class="metric-fill" id="metric-complex" style="width:0%; background:var(--warning)"></div></div>
+              <span class="metric-val" id="metric-complex-val">0%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 22px;">
+        <div class="card-head">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+            Tone Radar
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="radar-wrap">
+            <svg id="tone-radar" class="radar-svg" width="340" height="280" viewBox="0 0 340 280"></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== EXPORT TAB ========== -->
+    <div id="tab-export" class="tab-pane">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+            Export
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="export-tabs">
+            <button class="export-tab active" onclick="setExportMode('html')">HTML Email</button>
+            <button class="export-tab" onclick="setExportMode('text')">Plain Text</button>
+            <button class="export-tab" onclick="setExportMode('markdown')">Markdown</button>
+            <button class="export-tab" onclick="setExportMode('json')">JSON</button>
+          </div>
+          <div class="code-block" id="export-output">Generate an email to see export options.</div>
+          <div style="margin-top: 14px; display: flex; gap: 10px;">
+            <button class="btn btn-primary" onclick="downloadExport()">Download File</button>
+            <button class="btn" onclick="copyExport()">Copy to Clipboard</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+// ===================== STATE =====================
+const state = {
+  tab: 'compose',
+  template: 'welcome',
+  framework: 'auto',
+  tone: 'professional',
+  length: 'medium',
+  subject: '',
+  recipient: '',
+  sender: '',
+  product: '',
+  cta: '',
+  notes: '',
+  output: { subject: '', body: '', html: '' },
+  design: { font: "'Segoe UI', sans-serif", size: 15, color: '#1a1d23', accent: '#4f6ef7', bg: '#ffffff', btn: 'rounded', width: '600', radius: 14 },
+  exportMode: 'html',
+  projects: [],
+  history: []
+};
+
+// ===================== TEMPLATES =====================
+const EMAIL_TEMPLATES = {
+  welcome: {
+    name: 'Welcome', icon: '👋', count: 85,
+    desc: 'Onboarding emails for new subscribers, users, or customers.',
+    subjects: ['Welcome aboard, {{recipient}}!','Your journey starts now, {{recipient}}','Glad to have you here, {{recipient}}','Welcome to {{product}} — here is what is next'],
+    openings: ['Hi {{recipient}}, welcome to the community!','Hello {{recipient}}, we are thrilled you joined us.','Hey {{recipient}}, thanks for signing up!'],
+    bodies: ['We built {{product}} to help people like you achieve more with less effort. Here is a quick overview of what you can do right away.','Getting started is easy. We have put together the essentials so you can hit the ground running.','You are now part of a growing community. Here is everything you need to know to get the most out of {{product}}.'],
+    closings: ['If you have any questions, just reply to this email.','We are here to help if you need anything.','Looking forward to seeing what you create!'],
+    ctas: ['Get Started','Explore Features','Complete Your Profile']
+  },
+  thankyou: {
+    name: 'Thank You', icon: '💙', count: 72,
+    desc: 'Gratitude emails after purchases, events, or milestones.',
+    subjects: ['Thank you, {{recipient}}!','We appreciate you, {{recipient}}','A sincere thank you from {{sender}}','Your support means the world to us'],
+    openings: ['Hi {{recipient}}, we wanted to say thank you.','Hello {{recipient}}, your support does not go unnoticed.','Hey {{recipient}}, thank you for being amazing.'],
+    bodies: ['Your recent purchase of {{product}} helps us continue doing what we love. We are grateful to have customers like you.','We know you have options, and we are honored you chose us. Here is a little something to show our appreciation.','Every order matters to our small team. Thank you for trusting us with {{product}}.'],
+    closings: ['With gratitude, {{sender}}','Thanks again, {{sender}}','Appreciatively, {{sender}}'],
+    ctas: ['Leave a Review','Shop Again','Share With Friends']
+  },
+  followup1: {
+    name: 'Follow-Up 1', icon: '🔔', count: 64,
+    desc: 'First gentle follow-up after no response.',
+    subjects: ['Quick follow-up, {{recipient}}','Just checking in, {{recipient}}','Following up on {{product}}','Did my last email reach you, {{recipient}}?'],
+    openings: ['Hi {{recipient}}, I wanted to circle back on my previous message.','Hello {{recipient}}, I know your inbox is busy, so I will keep this brief.','Hey {{recipient}}, just a quick nudge about {{product}}.'],
+    bodies: ['I reached out last week about {{product}} and wanted to make sure it did not get buried in your inbox.','I understand priorities shift. If {{product}} is no longer relevant, no worries at all.','I wanted to follow up because I genuinely believe {{product}} could make a difference for you.'],
+    closings: ['Let me know either way, {{sender}}','No pressure at all, {{sender}}','Talk soon, {{sender}}'],
+    ctas: ['Reply Here','Schedule a Call','Learn More']
+  },
+  followup2: {
+    name: 'Follow-Up 2', icon: '⏳', count: 58,
+    desc: 'Second follow-up with added value or urgency.',
+    subjects: ['One more thing about {{product}}','{{recipient}}, this is worth 30 seconds','Last follow-up on {{product}}','I do not want you to miss this, {{recipient}}'],
+    openings: ['Hi {{recipient}}, I promise this is my last nudge.','Hello {{recipient}}, I wanted to share one final thought.','Hey {{recipient}}, I hate being pushy, but this is important.'],
+    bodies: ['I have helped dozens of teams like yours with {{product}}, and the results speak for themselves.','This is the last time I will reach out, but I would regret not sharing this case study with you.','If timing was the issue before, I wanted to let you know we just released a feature that changes everything.'],
+    closings: ['Best, {{sender}}','Cheers, {{sender}}','All the best, {{sender}}'],
+    ctas: ['See the Results','Book a Demo','Grab the Offer']
+  },
+  followup3: {
+    name: 'Follow-Up 3', icon: '📌', count: 45,
+    desc: 'Final follow-up — breakup email style.',
+    subjects: ['Should I close your file, {{recipient}}?','One last try, {{recipient}}','Breaking up is hard to do, {{recipient}}','This is my final email, {{recipient}}'],
+    openings: ['Hi {{recipient}}, I have reached out a few times and do not want to become a nuisance.','Hello {{recipient}}, I am assuming {{product}} is not a priority right now.','Hey {{recipient}}, this is officially my last message unless you tell me otherwise.'],
+    bodies: ['I will close your file for now, but if {{product}} becomes relevant again, I am just one reply away.','No hard feelings whatsoever. If things change on your end, my door is always open.','I respect your time too much to keep emailing. If you ever need {{product}}, you know where to find me.'],
+    closings: ['Wishing you the best, {{sender}}','Take care, {{sender}}','Good luck with everything, {{sender}}'],
+    ctas: ['Keep Me Posted','Revisit Later','Say Goodbye']
+  },
+  abandoned: {
+    name: 'Abandoned Cart', icon: '🛒', count: 68,
+    desc: 'Recover lost sales with friendly reminders.',
+    subjects: ['You left something behind, {{recipient}}','Your cart is waiting, {{recipient}}','Still thinking it over, {{recipient}}?','Complete your {{product}} order'],
+    openings: ['Hi {{recipient}}, we noticed you were interested in {{product}}.','Hello {{recipient}}, your cart is feeling lonely.','Hey {{recipient}}, did life get in the way?'],
+    bodies: ['You were so close to making {{product}} yours. Here is a quick reminder of what you left behind.','Items in your cart are selling fast. Secure yours before they are gone.','We saved your cart for you. Take another look — no pressure, just a friendly nudge.'],
+    closings: ['Happy shopping, {{sender}}','See you soon, {{sender}}','Your cart awaits, {{sender}}'],
+    ctas: ['Complete Purchase','View Cart','Shop Similar']
+  },
+  reengagement: {
+    name: 'Re-engagement', icon: '🔥', count: 56,
+    desc: 'Win back inactive subscribers or customers.',
+    subjects: ['We miss you, {{recipient}}','It has been a while, {{recipient}}','Come back and see what is new, {{recipient}}','Is this goodbye, {{recipient}}?'],
+    openings: ['Hi {{recipient}}, we have not heard from you in a while.','Hello {{recipient}}, things have changed since you were last here.','Hey {{recipient}}, we are cleaning up our list and wanted to check in.'],
+    bodies: ['A lot has happened since you last visited. Here is what you have been missing out on.','We do not want to clutter your inbox if you are no longer interested. But if you are, we have some exciting updates.','Your account is still active, but we would love to see you back. Here is what is new at {{product}}.'],
+    closings: ['Hope to see you soon, {{sender}}','Your friends at {{sender}}','Stay in touch, {{sender}}'],
+    ctas: ['See What Is New','Update Preferences','Stay Subscribed']
+  },
+  newsletter: {
+    name: 'Newsletter', icon: '📰', count: 92,
+    desc: 'Regular content roundups and updates.',
+    subjects: ['This week at {{product}}','Your weekly digest, {{recipient}}','What you missed this week','{{product}} Weekly: Top stories inside'],
+    openings: ['Hi {{recipient}}, here is everything you need to know this week.','Hello {{recipient}}, your weekly roundup is ready.','Hey {{recipient}}, we curated the best stories for you.'],
+    bodies: ['This week we shipped three major updates, published two guides, and welcomed 500 new community members.','From product launches to industry insights, here is what caught our attention this week.','We read hundreds of articles so you do not have to. Here are the top five worth your time.'],
+    closings: ['Until next week, {{sender}}','See you next Sunday, {{sender}}','Stay curious, {{sender}}'],
+    ctas: ['Read Full Story','Browse Archive','Share Issue']
+  },
+  promotional: {
+    name: 'Promotional', icon: '🎁', count: 110,
+    desc: 'Sales, discounts, and limited-time offers.',
+    subjects: ['{{recipient}}, your exclusive offer is here','Flash sale: {{product}}','Save 20% on {{product}} — today only','A special deal for {{recipient}}'],
+    openings: ['Hi {{recipient}}, we have got something special for you.','Hello {{recipient}}, this deal is too good to keep quiet.','Hey {{recipient}}, ready to save on {{product}}?'],
+    bodies: ['For the next 48 hours, you can grab {{product}} at an exclusive price. This is our way of saying thank you for being a loyal customer.','We rarely discount {{product}}, but when we do, it is worth it. Here is everything you need to know.','Our biggest sale of the year is live. Stock is limited, so act fast if you want to secure your {{product}}.'],
+    closings: ['Shop now before it is gone, {{sender}}','Happy saving, {{sender}}','Do not miss out, {{sender}}'],
+    ctas: ['Claim Offer','Shop Sale','Get Discount']
+  },
+  event: {
+    name: 'Event', icon: '📅', count: 48,
+    desc: 'Webinar, conference, or meetup invitations.',
+    subjects: ['You are invited: {{product}}','Join us live, {{recipient}}','Save your seat for {{product}}','{{recipient}}, do not miss this event'],
+    openings: ['Hi {{recipient}}, we would love to see you at our upcoming event.','Hello {{recipient}}, we are hosting something special and you are on the list.','Hey {{recipient}}, mark your calendar for {{product}}.'],
+    bodies: ['We are bringing together industry leaders to share insights you will not find anywhere else. Seats are limited.','This is not your average webinar. Expect actionable takeaways, live Q&A, and exclusive resources.','Whether you are a beginner or an expert, {{product}} has something for everyone. Join us and level up.'],
+    closings: ['See you there, {{sender}}','Reserve your spot, {{sender}}','Looking forward to it, {{sender}}'],
+    ctas: ['Register Now','Add to Calendar','Learn More']
+  },
+  survey: {
+    name: 'Survey', icon: '📊', count: 38,
+    desc: 'Feedback requests and questionnaire invites.',
+    subjects: ['We value your opinion, {{recipient}}','Quick survey: 2 minutes max','Help us improve, {{recipient}}','Your feedback shapes {{product}}'],
+    openings: ['Hi {{recipient}}, your opinion matters to us.','Hello {{recipient}}, could you spare two minutes?','Hey {{recipient}}, we want to hear from you.'],
+    bodies: ['We are constantly improving {{product}}, and your feedback is the compass that guides us. This survey takes less than two minutes.','Your experience matters. Help us understand what is working and what needs work by answering a few quick questions.','As one of our valued users, your insights are incredibly valuable. Plus, you will be entered to win a prize.'],
+    closings: ['Thank you in advance, {{sender}}','We appreciate your time, {{sender}}','Gratefully, {{sender}}'],
+    ctas: ['Take Survey','Give Feedback','Share Thoughts']
+  },
+  announcement: {
+    name: 'Announcement', icon: '📢', count: 52,
+    desc: 'Product launches, updates, or company news.',
+    subjects: ['Introducing {{product}}','Big news from {{sender}}','{{recipient}}, something new is here','We have been working on this, {{recipient}}'],
+    openings: ['Hi {{recipient}}, we have some exciting news to share.','Hello {{recipient}}, today is a big day for us.','Hey {{recipient}}, the wait is finally over.'],
+    bodies: ['After months of development, we are thrilled to unveil {{product}}. This is our most ambitious release yet.','We listened to your feedback and built something we think you will love. Here is everything you need to know.','The next chapter of {{product}} starts today. Here is what is new, what is improved, and what is coming next.'],
+    closings: ['Here is to the future, {{sender}}','Excited for you to try it, {{sender}}','Onward, {{sender}}'],
+    ctas: ['Explore Now','Read the Blog','Watch Demo']
+  },
+  coldoutreach: {
+    name: 'Cold Outreach', icon: '🎯', count: 74,
+    desc: 'First-contact emails to prospects.',
+    subjects: ['Quick question about {{product}}','{{recipient}}, relevant to your role?','Idea for {{recipient}}','Saw your work on {{product}}'],
+    openings: ['Hi {{recipient}}, I came across your profile and had an idea.','Hello {{recipient}}, I have been following {{product}} and wanted to reach out.','Hey {{recipient}}, I will keep this short and relevant.'],
+    bodies: ['I help teams like yours solve {{product}} challenges. I noticed you might be facing a similar situation.','I have worked with three companies in your space and saw consistent results. Wondering if it applies to you too.','I am not going to pitch you. I just have one question that could save you time next quarter.'],
+    closings: ['Worth a conversation, {{sender}}','Let me know, {{sender}}','No pressure, {{sender}}'],
+    ctas: ['Reply Here','Book 15 Min','See Case Study']
+  },
+  onboarding: {
+    name: 'Onboarding', icon: '🚀', count: 60,
+    desc: 'Step-by-step user activation sequences.',
+    subjects: ['Let us get you set up, {{recipient}}','Step 1 of 3: {{product}} setup','Your {{product}} quick-start guide','Welcome to day one, {{recipient}}'],
+    openings: ['Hi {{recipient}}, let us walk through your first steps together.','Hello {{recipient}}, here is your personalized onboarding plan.','Hey {{recipient}}, ready to unlock the full power of {{product}}?'],
+    bodies: ['Setting up {{product}} takes less than five minutes. Here is exactly what to do first, second, and third.','We have customized this guide based on your profile. Follow these steps and you will be up and running in no time.','Every successful user starts with these three actions. Let us make sure you do not miss any of them.'],
+    closings: ['Onward and upward, {{sender}}','You have got this, {{sender}}','Cheering you on, {{sender}}'],
+    ctas: ['Start Setup','Watch Tutorial','Invite Team']
+  },
+  testimonial: {
+    name: 'Testimonial Request', icon: '⭐', count: 42,
+    desc: 'Ask happy customers for reviews or stories.',
+    subjects: ['Quick favor, {{recipient}}?','How did {{product}} work for you?','Your story matters, {{recipient}}','Two minutes for a big impact, {{recipient}}'],
+    openings: ['Hi {{recipient}}, we hope you are loving {{product}}.','Hello {{recipient}}, your experience could help others.','Hey {{recipient}}, could you help us out with a quick review?'],
+    bodies: ['Your feedback helps future customers make confident decisions. It takes less than two minutes and means the world to us.','We are collecting stories from users like you. Would you be open to sharing how {{product}} has helped you?','A short testimonial from you would go a long way. Here is a link to make it super easy.'],
+    closings: ['Thank you for considering, {{sender}}','We appreciate you, {{sender}}','Gratefully, {{sender}}'],
+    ctas: ['Leave Review','Share Story','Record Video']
+  }
+};
+
+const FRAMEWORKS = {
+  aida: (d) => pick(d.openings) + '\n\n' + pick(d.bodies) + '\n\n' + (d.notes ? 'Here is why this matters: ' + d.notes : pick(d.bodies)) + '\n\n' + (d.cta || pick(d.ctas)),
+  pas: (d) => 'Are you struggling with ' + (d.product || 'this') + '?\n\nIt is frustrating when things do not work as expected. Time is wasted and opportunities are missed.\n\n' + pick(d.bodies) + ' That is where ' + (d.product || 'our solution') + ' comes in.\n\n' + (d.cta || pick(d.ctas)),
+  bab: (d) => 'Before ' + (d.product || 'this') + ', things were complicated. After ' + (d.product || 'this') + ', everything clicks into place. ' + pick(d.bodies) + '\n\n' + (d.cta || pick(d.ctas)),
+  pppp: (d) => 'Imagine ' + (d.product || 'a world') + ' where everything just works.\n\n' + pick(d.bodies) + '\n\nHere is proof: ' + (d.notes || 'thousands of users have already made the switch.') + '\n\n' + (d.cta || pick(d.ctas)),
+  fab: (d) => (d.product || 'Our tool') + ' is built with the latest technology.\n\nThat means faster results and fewer headaches for you.\n\n' + pick(d.bodies) + '\n\n' + (d.cta || pick(d.ctas)),
+  quest: (d) => 'If you are looking for ' + (d.product || 'a better way') + ', this is for you.\n\n' + pick(d.openings) + '\n\n' + pick(d.bodies) + '\n\nThe best part? ' + (d.notes || 'It takes less than five minutes to get started.') + '\n\n' + (d.cta || pick(d.ctas)),
+  acca: (d) => 'You might not know this, but ' + (d.product || 'our industry') + ' is changing fast.\n\n' + pick(d.bodies) + '\n\nThat is exactly why ' + (d.sender || 'we') + ' built this.\n\n' + (d.cta || pick(d.ctas)),
+  '4ps': (d) => 'Picture this: ' + pick(d.bodies) + '\n\nWe promise ' + (d.notes || 'a seamless experience from day one.') + '\n\nDo not just take our word for it. Try it yourself.\n\n' + (d.cta || pick(d.ctas)),
+  sss: (d) => (d.recipient || 'One customer') + ' was facing the exact same challenge.\n\n' + pick(d.bodies) + '\n\nThen they discovered ' + (d.product || 'our solution') + '. ' + (d.notes || 'The rest is history.') + '\n\n' + (d.cta || pick(d.ctas)),
+  'star-story': (d) => 'Meet ' + (d.recipient || 'a typical user') + ' — busy, ambitious, and looking for an edge.\n\n' + pick(d.bodies) + '\n\nThat edge turned out to be ' + (d.product || 'exactly what we offer') + '.\n\n' + (d.cta || pick(d.ctas)),
+  'before-after-bridge': (d) => 'Before: ' + (d.product || 'Life') + ' was chaotic, manual, and stressful.\n\nAfter: Everything is automated, smooth, and under control.\n\nThe bridge? ' + pick(d.bodies) + '\n\n' + (d.cta || pick(d.ctas))
+};
+
+const TONE_MODIFIERS = {
+  professional: { words: ['optimize','streamline','leverage','strategic','solution','implement','drive','performance'] },
+  friendly: { words: ['awesome','super','excited','happy','fun','easy','cool','amazing'] },
+  urgent: { words: ['limited','urgent','now','today','deadline','expires','hurry','last chance'] },
+  empathetic: { words: ['understand','support','care','listen','help','together','comfort','trust'] },
+  enthusiastic: { words: ['incredible','amazing','thrilled','pumped','wow','fantastic','love','best'] },
+  casual: { words: ['yeah','nice','pretty','kinda','stuff','thing','gonna','wanna'] },
+  formal: { words: ['furthermore','herewith','pursuant','accordingly','hereby','regarding','respectfully','duly'] }
+};
+
+const LENGTH_SETTINGS = { short: { para: 2 }, medium: { para: 4 }, long: { para: 6 } };
+const POWER_WORDS = ['exclusive','proven','guaranteed','instant','free','new','limited','secret','breakthrough','revolutionary','ultimate','premium','selected','invited','members-only','early access','insider','today only','last chance','do not miss'];
+const SPAM_WORDS = ['$$$','100% free','act now','additional income','addresses on cd','all natural','amazing','avoid bankruptcy','be your own boss','big bucks','billions','cash bonus','cashcashcash','collect child support','consolidate debt','credit card offers','double your cash','double your income','earn extra cash','earn per week','eliminate bad credit','extra cash','extra income','fast cash','financial freedom','free access','free consultation','free gift','free hosting','free info','free investment','free membership','free money','free preview','free quote','free trial','full refund','get paid','giveaway','incredible deal','increase sales','increase traffic','lifetime','loans','lose weight','lower rates','make money','million dollars','miracle','money back','no catch','no experience','no purchase necessary','not junk','not spam','offer expires','once in lifetime','one time','pennies a day','potential earnings','pure profit','risk free','satisfaction guaranteed','save big','save up to','special promotion','this is not spam','unsecured credit','unsecured debt','urgent','web traffic','weight loss','work from home','you have been selected','act immediately','apply now','buy direct','call free','call now','cannot be combined','clearance','click below','click here','direct email','order now','order status','please read','special promotion','take action','while supplies last','winner','winning','you are a winner','you have won'];
+const SPAM_PHRASES = ['100% more','100% satisfied','50% off','act immediately','act now','additional income','affordable','all new','apply now','as seen on','auto email removal','avoid bankruptcy','be amazed','be your own boss','big bucks','billion','billion dollars','call now','cannot be combined with any other offer','cash bonus','cashcashcash','cents on the dollar','check or money order','click below','click here','click to order','collect your prize','consolidate debt and credit','consolidate your debt','costs','credit card offers','dear friend','dear somebody','direct email','do it now','do not delete','double your','double your income','earn $','earn extra cash','earn per week','eliminate bad credit','eliminate debt','email harvest','email marketing','exclusive deal','expect to earn','extra cash','extra income','fantastic','fast cash','financial freedom','financially independent','for free','for instant access','for just $','for only','free access','free bonus','free consultation','free dvd','free gift','free grant money','free hosting','free info','free installation','free investment','free leads','free membership','free money','free offer','free preview','free quote','free sample','free trial','free website','full refund','get it now','get paid','get started now','gift certificate','give it away','great offer','guarantee','guaranteed','have you been turned down?','hidden assets','hidden charges','home based','home employment','home based business','if only it were that easy','in accordance with laws','increase sales','increase traffic','increase your chances','incredible deal','instant earnings','instant income','investment decision','it is effective','join millions','laser printed','limited time','limited time only','long distance phone offer','lose weight','lower interest rates','lower monthly payment','lower your mortgage rate','lowest price','mail in order form','make $','make money','marketing solutions','mass email','meet singles','member stuff','million','million dollars','miracle','money making','month trial offer','more internet traffic','mortgage rates','multi level marketing','name brand','no age restrictions','no catch','no claim forms','no cost','no credit check','no experience','no fees','no gimmick','no inventory','no investment','no medical exams','no middleman','no obligation','no purchase necessary','no questions asked','no selling','no strings attached','not intended','not junk','notspam','now only','number one','offer expires','once in lifetime','one hundred percent free','one time','one time mailing','online biz opportunity','online pharmacy','only $','opportunity','order now','order status','orders shipped by','outstanding values','pennies a day','pre-approved','price protection','print form signature','print out and fax','produced and sent out','promise you','purchase now','quote','rates','real thing','refinance','refinance home','reverses aging','risk free','round the world','s 1618','safeguard notice','sales','satisfaction guaranteed','save $','save big money','save up to','search engine listings','section 301','see for yourself','sent in compliance','serious cash','serious only','shopping spree','sign up free today','social security number','special promotion','stainless steel','stock alert','stock disclaimer statement','stock pick','stop snoring','strong buy','stuff on sale','subject to credit','supplies are limited','take action now','talks about hidden charges','tells you it is an ad','terms and conditions','the best rates','they keep your money','they try to keep it','this is not junk','this is not spam','this is not a scam','this is not multi-level marketing','this is not solicitation','this won not last','thousands','time limited','trial','undisclosed recipient','university diplomas','unsecured credit','unsecured credit/debt','unsecured debt','unsubscribe','urgent','us dollars','vacation offers','viagra','warranty','we hate spam','web traffic','weight loss','what are you waiting for?','while in stock','while supplies last','will not believe your eyes','winner','winning','work at home','work from home','you are a winner','you have been pre-selected','you have won','your income'];
+
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+function escapeHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function setRing(id, pct, color) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.style.strokeDashoffset = 251 - (251 * pct / 100);
+  if (color) el.style.stroke = color;
+}
+
+function renderComposeTemplates() {
+  const grid = document.getElementById('compose-templates');
+  if (!grid) return;
+  grid.innerHTML = Object.entries(EMAIL_TEMPLATES).map(([key, t]) =>
+    '<div class="template-mini ' + (state.template === key ? 'active' : '') + '" onclick="selectTemplate(\'' + key + '\')">' +
+    '<div class="tm-icon">' + t.icon + '</div><div class="tm-name">' + t.name + '</div><div class="tm-count">' + t.count + ' variants</div></div>'
+  ).join('');
+}
+
+function renderGallery() {
+  const grid = document.getElementById('gallery-grid');
+  if (!grid) return;
+  grid.innerHTML = Object.entries(EMAIL_TEMPLATES).map(([key, t]) => {
+    const snippet = pick(t.subjects).replace(/{{recipient}}/g, 'Alex').replace(/{{product}}/g, 'Acme Pro');
+    return '<div class="gallery-card" onclick="selectTemplate(\'' + key + '\'); switchTab(\'compose\');">' +
+      '<div class="g-icon">' + t.icon + '</div><div class="g-title">' + t.name + '</div>' +
+      '<div class="g-desc">' + t.desc + '</div><div class="g-snippet">' + snippet + '</div></div>';
+  }).join('');
+}
+
+function selectTemplate(key) {
+  state.template = key;
+  renderComposeTemplates();
+  showToast('Template: ' + EMAIL_TEMPLATES[key].name, 'success');
+}
+
+function gatherInputs() {
+  state.subject = document.getElementById('inp-subject').value.trim();
+  state.recipient = document.getElementById('inp-recipient').value.trim();
+  state.sender = document.getElementById('inp-sender').value.trim();
+  state.product = document.getElementById('inp-product').value.trim();
+  state.cta = document.getElementById('inp-cta').value.trim();
+  state.tone = document.getElementById('inp-tone').value;
+  state.length = document.getElementById('inp-length').value;
+  state.framework = document.getElementById('inp-framework').value;
+  state.notes = document.getElementById('inp-notes').value.trim();
+}
+
+function generateEmail() {
+  gatherInputs();
+  const tmpl = EMAIL_TEMPLATES[state.template];
+  const fwKey = state.framework === 'auto' ? pick(Object.keys(FRAMEWORKS)) : state.framework;
+  const subject = state.subject || getSubject(tmpl);
+  const body = buildBody(tmpl, fwKey);
+  const html = buildHTML(subject, body);
+  state.output = { subject, body, html };
+  state.history.push({ subject, body, time: Date.now() });
+  renderComposeOutput();
+  updateAnalytics();
+  renderPreview();
+  renderExport();
+  triggerConfetti();
+  showToast('Generated with ' + fwKey.toUpperCase(), 'success');
+}
+
+function regenerateEmail() { generateEmail(); }
+
+function getSubject(tmpl) {
+  let s = pick(tmpl.subjects);
+  s = s.replace(/{{recipient}}/g, state.recipient || 'there');
+  s = s.replace(/{{sender}}/g, state.sender || 'Us');
+  s = s.replace(/{{product}}/g, state.product || 'our offer');
+  if (Math.random() > 0.6) {
+    const pw = pick(POWER_WORDS);
+    if (!s.toLowerCase().includes(pw)) s = pw.charAt(0).toUpperCase() + pw.slice(1) + ': ' + s;
+  }
+  return s;
+}
+
+function buildBody(tmpl, fwKey) {
+  const d = {
+    recipient: state.recipient || 'there',
+    sender: state.sender || 'The Team',
+    product: state.product || 'our solution',
+    cta: state.cta || pick(tmpl.ctas),
+    notes: state.notes,
+    openings: tmpl.openings,
+    bodies: tmpl.bodies,
+    closings: tmpl.closings,
+    ctas: tmpl.ctas
+  };
+  let body = FRAMEWORKS[fwKey](d);
+  body = body.replace(/{{recipient}}/g, d.recipient).replace(/{{sender}}/g, d.sender).replace(/{{product}}/g, d.product);
+
+  // Tone sprinkle
+  const tone = TONE_MODIFIERS[state.tone];
+  if (tone) {
+    const words = body.split(/\s+/);
+    for (let i = 0; i < words.length; i += randInt(12, 20)) {
+      if (Math.random() > 0.7) words.splice(i, 0, pick(tone.words));
+    }
+    body = words.join(' ');
+  }
+
+  // Length
+  const len = LENGTH_SETTINGS[state.length];
+  let paras = body.split(/\n\n+/);
+  while (paras.length < len.para) {
+    paras.push(pick(tmpl.bodies).replace(/{{recipient}}/g, d.recipient).replace(/{{product}}/g, d.product));
+  }
+  if (paras.length > len.para + 2) paras.length = len.para + 2;
+  body = paras.join('\n\n');
+
+  // Closing
+  const closing = pick(tmpl.closings).replace(/{{sender}}/g, d.sender);
+  if (!body.toLowerCase().includes(closing.toLowerCase().split(',')[0])) body += '\n\n' + closing;
+
+  // CTA
+  if (state.cta && !body.includes(state.cta)) body += '\n\n' + state.cta;
+
+  return body;
+}
+
+function buildHTML(subject, body) {
+  const D = state.design;
+  const btnStyles = {
+    rounded: 'border-radius: 10px;',
+    pill: 'border-radius: 50px;',
+    square: 'border-radius: 0;',
+    outline: 'border-radius: 10px; background: transparent; color: ' + D.accent + '; border: 2px solid ' + D.accent + ';'
+  };
+  const btnStyle = btnStyles[D.btn] || btnStyles.rounded;
+  const btnBg = D.btn === 'outline' ? '' : 'background: ' + D.accent + '; color: #fff;';
+  const paragraphs = body.split(/\n\n+/).map(p => '<p style="margin: 0 0 16px; line-height: 1.7; font-size: ' + D.size + 'px; color: ' + D.color + ';">' + p.replace(/\n/g, '<br>') + '</p>').join('');
+  return '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>' + escapeHtml(subject) + '</title></head><body style="margin:0; padding:20px; background: ' + D.bg + '; font-family: ' + D.font + ';">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">' +
+    '<table role="presentation" width="' + D.width + '" cellpadding="0" cellspacing="0" style="background: ' + D.bg + '; border-radius: ' + D.radius + 'px; overflow: hidden; box-shadow: 0 4px 24px rgba(0,0,0,0.06);">' +
+    '<tr><td style="padding: 32px 28px;">' +
+    '<h1 style="margin: 0 0 20px; font-size: ' + (D.size + 6) + 'px; color: ' + D.color + '; line-height: 1.3; font-weight: 700;">' + escapeHtml(subject) + '</h1>' +
+    paragraphs +
+    (state.cta ? '<div style="margin-top: 24px;"><a href="#" style="display: inline-block; padding: 14px 28px; text-decoration: none; font-weight: 600; font-size: ' + (D.size + 1) + 'px; ' + btnBg + btnStyle + '">' + escapeHtml(state.cta) + '</a></div>' : '') +
+    '</td></tr></table>' +
+    '<p style="font-size: ' + (D.size - 2) + 'px; color: #999; margin-top: 20px; text-align: center;">Sent by ' + escapeHtml(state.sender || 'InkWell Pro') + '</p>' +
+    '</td></tr></table></body></html>';
+}
+
+function renderComposeOutput() {
+  const box = document.getElementById('output-text');
+  if (!box) return;
+  const full = 'Subject: ' + state.output.subject + '\n\n' + state.output.body;
+  box.textContent = full;
+  const words = full.split(/\s+/).filter(w => w.length > 0).length;
+  const rt = Math.ceil(words / 200 * 60);
+  const wc = document.getElementById('word-count');
+  const rtt = document.getElementById('read-time');
+  if (wc) wc.textContent = words + ' words';
+  if (rtt) rtt.textContent = rt + ' sec read';
+}
+
+function copyOutput() {
+  navigator.clipboard.writeText('Subject: ' + state.output.subject + '\n\n' + state.output.body).then(() => showToast('Copied to clipboard', 'success'));
+}
+
+// ===================== ANALYTICS =====================
+function updateAnalytics() {
+  const sub = state.output.subject;
+  const body = state.output.body;
+  const fullText = (sub + ' ' + body).toLowerCase();
+
+  // Subject Score
+  let subScore = 50;
+  if (sub.length >= 30 && sub.length <= 50) subScore += 20;
+  else if (sub.length >= 20 && sub.length <= 60) subScore += 10;
+  const hasPower = POWER_WORDS.some(w => sub.toLowerCase().includes(w));
+  if (hasPower) subScore += 15;
+  if (sub.includes('?') || sub.includes('!')) subScore += 5;
+  if (state.recipient && sub.includes(state.recipient)) subScore += 10;
+  const spamInSub = SPAM_WORDS.filter(w => sub.toLowerCase().includes(w.toLowerCase()));
+  const spamPhraseInSub = SPAM_PHRASES.filter(w => sub.toLowerCase().includes(w.toLowerCase()));
+  subScore -= (spamInSub.length + spamPhraseInSub.length) * 15;
+  subScore = Math.max(0, Math.min(100, subScore));
+  document.getElementById('score-subject-val').textContent = subScore;
+  setRing('score-subject-ring', subScore, subScore > 70 ? '#2dd4a0' : subScore > 40 ? '#f5b800' : '#ff5a5a');
+
+  // Spam Risk
+  const allSpamWords = SPAM_WORDS.filter(w => fullText.includes(w.toLowerCase()));
+  const allSpamPhrases = SPAM_PHRASES.filter(w => fullText.includes(w.toLowerCase()));
+  const spamCount = allSpamWords.length + allSpamPhrases.length;
+  let spamScore = Math.min(100, spamCount * 12);
+  spamScore = Math.max(0, spamScore);
+  document.getElementById('score-spam-val').textContent = spamScore;
+  setRing('score-spam-ring', spamScore, spamScore < 30 ? '#2dd4a0' : spamScore < 60 ? '#f5b800' : '#ff5a5a');
+
+  // Spam result text
+  const spamDiv = document.getElementById('spam-result');
+  if (spamDiv) {
+    if (spamCount === 0) {
+      spamDiv.innerHTML = '<p style="color: var(--success); font-weight: 700;">Clean! No spam triggers detected.</p>';
+    } else {
+      let html = '<p style="color: var(--danger); font-weight: 700; margin-bottom: 10px;">' + spamCount + ' spam trigger(s) found:</p>';
+      const all = [...allSpamWords, ...allSpamPhrases];
+      html += '<div style="display: flex; flex-wrap: wrap; gap: 6px;">';
+      all.slice(0, 20).forEach(w => {
+        html += '<span class="spam-word">' + escapeHtml(w) + '</span>';
+      });
+      if (all.length > 20) html += '<span style="color: var(--text-3); font-size: 0.8rem;">+' + (all.length - 20) + ' more</span>';
+      html += '</div>';
+      spamDiv.innerHTML = html;
+    }
+  }
+
+  // Readability
+  const sentences = body.split(/[.!?]+/).filter(s => s.trim().length > 0);
+  const wordsArr = body.split(/\s+/).filter(w => w.length > 0);
+  const syllables = wordsArr.reduce((sum, w) => sum + countSyllables(w), 0);
+  const avgSentenceLen = wordsArr.length / Math.max(1, sentences.length);
+  const avgSyllables = syllables / Math.max(1, wordsArr.length);
+  const flesch = 206.835 - 1.015 * avgSentenceLen - 84.6 * avgSyllables;
+  const grade = Math.max(1, Math.min(18, Math.round(0.39 * avgSentenceLen + 11.8 * avgSyllables - 15.59)));
+  const readScore = Math.max(0, Math.min(100, Math.round(flesch)));
+  document.getElementById('score-read-val').textContent = readScore;
+  setRing('score-read-ring', readScore, readScore > 60 ? '#2dd4a0' : readScore > 40 ? '#f5b800' : '#ff5a5a');
+
+  document.getElementById('metric-grade-val').textContent = 'Grade ' + grade;
+  document.getElementById('metric-grade').style.width = Math.min(100, grade * 5) + '%';
+  document.getElementById('metric-sent-val').textContent = sentences.length;
+  document.getElementById('metric-sent').style.width = Math.min(100, sentences.length * 3) + '%';
+  document.getElementById('metric-wps-val').textContent = Math.round(avgSentenceLen);
+  document.getElementById('metric-wps').style.width = Math.min(100, avgSentenceLen * 4) + '%';
+  const complex = wordsArr.filter(w => countSyllables(w) > 2).length;
+  const complexPct = Math.round((complex / Math.max(1, wordsArr.length)) * 100);
+  document.getElementById('metric-complex-val').textContent = complexPct + '%';
+  document.getElementById('metric-complex').style.width = complexPct + '%';
+
+  // Tone Radar
+  renderToneRadar(body);
+}
+
+function countSyllables(word) {
+  word = word.toLowerCase().replace(/[^a-z]/g, '');
+  if (word.length <= 3) return 1;
+  word = word.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, '').replace(/^y/, '');
+  const m = word.match(/[aeiouy]{1,2}/g);
+  return m ? m.length : 1;
+}
+
+function renderToneRadar(text) {
+  const lower = text.toLowerCase();
+  const dims = [
+    { name: 'Professional', words: ['optimize','streamline','leverage','strategic','solution','implement','performance','drive'] },
+    { name: 'Friendly', words: ['hey','hi','thanks','welcome','glad','happy','awesome','super'] },
+    { name: 'Urgent', words: ['now','today','hurry','limited','expires','deadline','act','quick'] },
+    { name: 'Empathetic', words: ['understand','support','care','listen','help','together','trust','comfort'] },
+    { name: 'Enthusiastic', words: ['excited','thrilled','amazing','incredible','love','best','fantastic','wow'] }
+  ];
+  const scores = dims.map(d => {
+    const count = d.words.reduce((sum, w) => sum + (lower.split(w).length - 1), 0);
+    return Math.min(100, count * 15 + 20);
+  });
+  drawRadar(scores, dims.map(d => d.name));
+}
+
+function drawRadar(scores, labels) {
+  const svg = document.getElementById('tone-radar');
+  if (!svg) return;
+  const cx = 170, cy = 130, r = 90, n = scores.length;
+  let html = '';
+  // Grid
+  for (let level = 1; level <= 4; level++) {
+    const lr = r * level / 4;
+    let d = '';
+    for (let i = 0; i < n; i++) {
+      const a = (Math.PI * 2 * i / n) - Math.PI / 2;
+      const x = cx + lr * Math.cos(a);
+      const y = cy + lr * Math.sin(a);
+      d += (i === 0 ? 'M' : 'L') + x + ',' + y;
+    }
+    d += 'Z';
+    html += '<path d="' + d + '" fill="none" stroke="var(--border)" stroke-width="1"/>';
+  }
+  // Axes
+  for (let i = 0; i < n; i++) {
+    const a = (Math.PI * 2 * i / n) - Math.PI / 2;
+    const x = cx + r * Math.cos(a);
+    const y = cy + r * Math.sin(a);
+    html += '<line x1="' + cx + '" y1="' + cy + '" x2="' + x + '" y2="' + y + '" stroke="var(--border)" stroke-width="1"/>';
+    const lx = cx + (r + 22) * Math.cos(a);
+    const ly = cy + (r + 22) * Math.sin(a);
+    html += '<text x="' + lx + '" y="' + ly + '" text-anchor="middle" dominant-baseline="middle" fill="var(--text-2)" font-size="11" font-weight="600">' + labels[i] + '</text>';
+  }
+  // Data
+  let d = '';
+  for (let i = 0; i < n; i++) {
+    const a = (Math.PI * 2 * i / n) - Math.PI / 2;
+    const sr = r * scores[i] / 100;
+    const x = cx + sr * Math.cos(a);
+    const y = cy + sr * Math.sin(a);
+    d += (i === 0 ? 'M' : 'L') + x + ',' + y;
+  }
+  d += 'Z';
+  html += '<path d="' + d + '" fill="rgba(79,110,247,0.2)" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>';
+  for (let i = 0; i < n; i++) {
+    const a = (Math.PI * 2 * i / n) - Math.PI / 2;
+    const sr = r * scores[i] / 100;
+    const x = cx + sr * Math.cos(a);
+    const y = cy + sr * Math.sin(a);
+    html += '<circle cx="' + x + '" cy="' + y + '" r="4" fill="var(--accent)" stroke="#fff" stroke-width="2"/>';
+  }
+  svg.innerHTML = html;
+}
+
+// ===================== PREVIEW & DESIGN =====================
+function renderPreview() {
+  const desktop = document.getElementById('preview-desktop');
+  const tablet = document.getElementById('preview-tablet');
+  const mobile = document.getElementById('preview-mobile');
+  if (desktop) desktop.innerHTML = state.output.html || '<p style="color:var(--text-3)">Generate an email to see preview.</p>';
+  if (tablet) tablet.innerHTML = state.output.html || '<p style="color:var(--text-3)">Generate an email to see preview.</p>';
+  if (mobile) mobile.innerHTML = state.output.html || '<p style="color:var(--text-3)">Generate an email to see preview.</p>';
+  applyDesign();
+}
+
+function applyDesign() {
+  state.design.font = document.getElementById('des-font').value;
+  state.design.size = parseInt(document.getElementById('des-size').value);
+  state.design.color = document.getElementById('des-color').value;
+  state.design.accent = document.getElementById('des-accent').value;
+  state.design.bg = document.getElementById('des-bg').value;
+  state.design.btn = document.getElementById('des-btn').value;
+  state.design.width = document.getElementById('des-width').value;
+  state.design.radius = parseInt(document.getElementById('des-radius').value);
+
+  document.getElementById('des-size-val').textContent = state.design.size;
+  document.getElementById('des-radius-val').textContent = state.design.radius;
+
+  const preview = document.getElementById('design-preview');
+  if (preview && state.output.html) {
+    preview.innerHTML = state.output.html;
+  }
+
+  // Rebuild HTML with new design
+  if (state.output.body) {
+    state.output.html = buildHTML(state.output.subject, state.output.body);
+    renderPreview();
+    renderExport();
+  }
+}
+
+// ===================== EXPORT =====================
+function setExportMode(mode) {
+  state.exportMode = mode;
+  document.querySelectorAll('.export-tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  renderExport();
+}
+
+function renderExport() {
+  const out = document.getElementById('export-output');
+  if (!out) return;
+  if (!state.output.body) {
+    out.textContent = 'Generate an email to see export options.';
+    return;
+  }
+  if (state.exportMode === 'html') {
+    out.textContent = state.output.html;
+  } else if (state.exportMode === 'text') {
+    out.textContent = 'Subject: ' + state.output.subject + '\n\n' + state.output.body;
+  } else if (state.exportMode === 'markdown') {
+    out.textContent = '# ' + state.output.subject + '\n\n' + state.output.body.split(/\n\n+/).map(p => p.trim()).join('\n\n');
+  } else if (state.exportMode === 'json') {
+    out.textContent = JSON.stringify({
+      subject: state.output.subject,
+      body: state.output.body,
+      html: state.output.html,
+      template: state.template,
+      framework: state.framework,
+      tone: state.tone,
+      length: state.length,
+      design: state.design,
+      generatedAt: new Date().toISOString()
+    }, null, 2);
+  }
+}
+
+function downloadExport() {
+  if (!state.output.body) { showToast('Generate an email first', 'error'); return; }
+  let content = '', filename = '', type = '';
+  if (state.exportMode === 'html') { content = state.output.html; filename = 'email.html'; type = 'text/html'; }
+  else if (state.exportMode === 'text') { content = 'Subject: ' + state.output.subject + '\n\n' + state.output.body; filename = 'email.txt'; type = 'text/plain'; }
+  else if (state.exportMode === 'markdown') { content = '# ' + state.output.subject + '\n\n' + state.output.body; filename = 'email.md'; type = 'text/markdown'; }
+  else if (state.exportMode === 'json') { content = JSON.stringify({ subject: state.output.subject, body: state.output.body, html: state.output.html, generatedAt: new Date().toISOString() }, null, 2); filename = 'email.json'; type = 'application/json'; }
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+  showToast('Downloaded ' + filename, 'success');
+}
+
+function copyExport() {
+  const out = document.getElementById('export-output');
+  if (!out || !out.textContent) return;
+  navigator.clipboard.writeText(out.textContent).then(() => showToast('Copied to clipboard', 'success'));
+}
+
+// ===================== PROJECTS =====================
+function loadProjects() {
+  try { state.projects = JSON.parse(localStorage.getItem('inkwell_projects') || '[]'); } catch(e) { state.projects = []; }
+}
+
+function saveProjects() {
+  localStorage.setItem('inkwell_projects', JSON.stringify(state.projects));
+}
+
+function saveCurrentProject() {
+  if (!state.output.body) { showToast('Generate an email first', 'error'); return; }
+  const name = prompt('Project name:');
+  if (!name) return;
+  state.projects.push({
+    id: Date.now(),
+    name,
+    subject: state.output.subject,
+    body: state.output.body,
+    html: state.output.html,
+    template: state.template,
+    framework: state.framework,
+    tone: state.tone,
+    length: state.length,
+    createdAt: new Date().toISOString()
+  });
+  saveProjects();
+  showToast('Project saved: ' + name, 'success');
+}
+
+function showProjectsModal() {
+  loadProjects();
+  const title = document.getElementById('modal-title');
+  const body = document.getElementById('modal-body');
+  if (title) title.textContent = 'Saved Projects';
+  if (body) {
+    if (state.projects.length === 0) {
+      body.innerHTML = '<p style="color:var(--text-3)">No saved projects yet.</p>';
+    } else {
+      body.innerHTML = state.projects.map(p =>
+        '<div class="project-item">' +
+        '<div class="project-info"><div class="project-name">' + escapeHtml(p.name) + '</div>' +
+        '<div class="project-meta">' + escapeHtml(p.subject) + ' &bull; ' + new Date(p.createdAt).toLocaleDateString() + '</div></div>' +
+        '<div class="project-actions">' +
+        '<button class="btn btn-sm" onclick="loadProject(' + p.id + ')">Load</button>' +
+        '<button class="btn btn-sm btn-ghost" onclick="deleteProject(' + p.id + ')">Delete</button></div></div>'
+      ).join('');
+    }
+  }
+  document.getElementById('modal-overlay').classList.add('active');
+}
+
+function loadProject(id) {
+  const p = state.projects.find(x => x.id === id);
+  if (!p) return;
+  state.output = { subject: p.subject, body: p.body, html: p.html };
+  state.template = p.template || 'welcome';
+  state.framework = p.framework || 'auto';
+  state.tone = p.tone || 'professional';
+  state.length = p.length || 'medium';
+  document.getElementById('inp-subject').value = p.subject || '';
+  document.getElementById('inp-tone').value = state.tone;
+  document.getElementById('inp-length').value = state.length;
+  document.getElementById('inp-framework').value = state.framework;
+  renderComposeOutput();
+  renderComposeTemplates();
+  updateAnalytics();
+  renderPreview();
+  renderExport();
+  hideModal();
+  showToast('Loaded: ' + p.name, 'success');
+}
+
+function deleteProject(id) {
+  state.projects = state.projects.filter(x => x.id !== id);
+  saveProjects();
+  showProjectsModal();
+  showToast('Project deleted', 'success');
+}
+
+// ===================== TOAST & MODAL =====================
+function showToast(msg, type) {
+  const container = document.getElementById('toast-container');
+  if (!container) return;
+  const toast = document.createElement('div');
+  toast.className = 'toast toast-' + type;
+  const icon = type === 'success' ? '✓' : '✕';
+  toast.innerHTML = '<span class="toast-icon">' + icon + '</span><span>' + escapeHtml(msg) + '</span>';
+  container.appendChild(toast);
+  setTimeout(() => { toast.classList.add('out'); setTimeout(() => toast.remove(), 350); }, 3000);
+}
+
+function hideModal() {
+  document.getElementById('modal-overlay').classList.remove('active');
+}
+
+// ===================== TABS & THEME =====================
+function switchTab(tab) {
+  state.tab = tab;
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.sidebar-btn').forEach(b => b.classList.remove('active'));
+  const pane = document.getElementById('tab-' + tab);
+  if (pane) pane.classList.add('active');
+  document.querySelectorAll('.tab-btn[data-tab="' + tab + '"]').forEach(b => b.classList.add('active'));
+  // Update sidebar active state
+  const map = { compose: 0, templates: 1, design: 2, preview: 3, analytics: 4, export: 5 };
+  const idx = map[tab];
+  if (idx !== undefined) {
+    const btns = document.querySelectorAll('.sidebar .sidebar-btn');
+    if (btns[idx]) btns[idx].classList.add('active');
+  }
+}
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const current = html.getAttribute('data-theme');
+  const next = current === 'dark' ? 'light' : 'dark';
+  html.setAttribute('data-theme', next);
+  localStorage.setItem('inkwell_theme', next);
+}
+
+function initTheme() {
+  const saved = localStorage.getItem('inkwell_theme');
+  if (saved) document.documentElement.setAttribute('data-theme', saved);
+  else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+}
+
+// ===================== CONFETTI =====================
+function initConfetti() {
+  const canvas = document.getElementById('confetti');
+  if (!canvas) return;
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  window.addEventListener('resize', () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; });
+}
+
+function triggerConfetti() {
+  const canvas = document.getElementById('confetti');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const particles = [];
+  const colors = ['#4f6ef7', '#2dd4a0', '#f5b800', '#ff5a5a', '#7b8ffc', '#ff8c42'];
+  for (let i = 0; i < 80; i++) {
+    particles.push({
+      x: canvas.width / 2, y: canvas.height / 2,
+      vx: (Math.random() - 0.5) * 12, vy: (Math.random() - 0.5) * 12 - 4,
+      size: Math.random() * 6 + 3, color: colors[Math.floor(Math.random() * colors.length)],
+      life: 1, decay: 0.015 + Math.random() * 0.015
+    });
+  }
+  function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    let alive = false;
+    particles.forEach(p => {
+      if (p.life > 0) {
+        alive = true;
+        p.x += p.vx; p.y += p.vy; p.vy += 0.25;
+        p.life -= p.decay;
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+    ctx.globalAlpha = 1;
+    if (alive) requestAnimationFrame(animate);
+    else ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+  animate();
+}
+
+// ===================== KEYBOARD & INIT =====================
+function initKeyboard() {
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey && e.key === 'Enter') { e.preventDefault(); generateEmail(); }
+    if (e.ctrlKey && e.key === 's') { e.preventDefault(); saveCurrentProject(); }
+    if (e.key === 'Escape') hideModal();
+  });
+}
+
+function initSplash() {
+  setTimeout(() => {
+    const splash = document.getElementById('splash');
+    if (splash) splash.classList.add('done');
+    setTimeout(() => { if (splash) splash.style.display = 'none'; }, 600);
+  }, 1400);
+}
+
+function init() {
+  initTheme();
+  initConfetti();
+  initKeyboard();
+  loadProjects();
+  renderComposeTemplates();
+  renderGallery();
+  initSplash();
+  // Load any saved inputs
+  document.getElementById('inp-subject').value = state.subject;
+  document.getElementById('inp-recipient').value = state.recipient;
+  document.getElementById('inp-sender').value = state.sender;
+  document.getElementById('inp-product').value = state.product;
+  document.getElementById('inp-cta').value = state.cta;
+  document.getElementById('inp-notes').value = state.notes;
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
